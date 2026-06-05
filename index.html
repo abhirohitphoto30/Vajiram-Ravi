@@ -1,782 +1,895 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PDF Quiz Converter</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-  font-family: 'Segoe UI', Tahoma, sans-serif;
-  background: #0f172a;
-  color: #e2e8f0;
-  min-height: 100vh;
-  padding: 28px 20px;
-}
-h1 {
-  text-align: center;
-  font-size: 1.65rem;
-  font-weight: 700;
-  color: #38bdf8;
-  margin-bottom: 5px;
-  letter-spacing: -0.02em;
-}
-.subtitle {
-  text-align: center;
-  font-size: 0.84rem;
-  color: #64748b;
-  margin-bottom: 30px;
-}
-.container { max-width: 820px; margin: 0 auto; }
-.upload-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
-  margin-bottom: 22px;
-}
-@media(max-width:580px) { .upload-grid { grid-template-columns: 1fr; } }
-.upload-box {
-  background: #1e293b;
-  border: 2px dashed #334155;
-  border-radius: 14px;
-  padding: 26px 20px;
-  text-align: center;
-  cursor: pointer;
-  transition: all 0.2s;
-  display: block;
-}
-.upload-box:hover { border-color: #38bdf8; background: #1a2f46; }
-.upload-box.done { border-color: #22c55e; border-style: solid; background: #0d2616; }
-.upload-icon { font-size: 2.4rem; margin-bottom: 10px; display: block; }
-.upload-tag {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 20px;
-  margin-bottom: 8px;
-}
-.tag-test { background: #1e3a5f; color: #38bdf8; }
-.tag-sol  { background: #2d1e0f; color: #f59e0b; }
-.upload-title { font-size: 0.95rem; font-weight: 600; color: #e2e8f0; margin-bottom: 4px; }
-.upload-desc  { font-size: 0.76rem; color: #475569; }
-.upload-file-name { font-size: 0.76rem; color: #22c55e; margin-top: 8px; font-weight: 600; min-height: 14px; }
-input[type=file] { display: none; }
-.actions { text-align: center; margin-bottom: 18px; }
-.btn {
-  background: #0ea5e9;
-  color: #fff;
-  border: none;
-  border-radius: 9px;
-  padding: 12px 36px;
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.2s, transform 0.1s;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.btn:hover:not(:disabled) { background: #0284c7; }
-.btn:active:not(:disabled) { transform: scale(0.98); }
-.btn:disabled { background: #1e293b; color: #475569; cursor: not-allowed; }
-.btn-dl {
-  background: #15803d;
-  margin-top: 14px;
-  display: none;
-}
-.btn-dl:hover:not(:disabled) { background: #166534; }
-.progress-wrap { display: none; margin-bottom: 16px; }
-.progress-bar-bg {
-  background: #1e293b;
-  border-radius: 99px;
-  height: 7px;
-  overflow: hidden;
-  margin-bottom: 8px;
-}
-.progress-bar-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #0ea5e9, #38bdf8);
-  border-radius: 99px;
-  width: 0%;
-  transition: width 0.4s ease;
-}
-.progress-text { font-size: 0.8rem; color: #64748b; text-align: center; }
-.error-box {
-  background: #450a0a;
-  border: 1px solid #991b1b;
-  border-radius: 10px;
-  padding: 14px 18px;
-  font-size: 0.84rem;
-  color: #fca5a5;
-  margin-bottom: 14px;
-  display: none;
-}
-.result-box { display: none; }
-.result-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: #0d2616;
-  border: 1px solid #166534;
-  border-radius: 10px 10px 0 0;
-  padding: 11px 18px;
-}
-.result-title { font-size: 0.9rem; font-weight: 700; color: #22c55e; }
-.result-stats { font-size: 0.75rem; color: #4ade80; }
-.result-preview {
-  background: #080e1a;
-  border: 1px solid #1e293b;
-  border-top: none;
-  border-radius: 0 0 10px 10px;
-  padding: 16px;
-  max-height: 380px;
-  overflow-y: auto;
-  font-family: 'Consolas', 'Courier New', monospace;
-  font-size: 0.73rem;
-  line-height: 1.65;
-  color: #cbd5e1;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.log-box {
-  background: #0f1a2a;
-  border: 1px solid #1e293b;
-  border-radius: 10px;
-  padding: 10px 14px;
-  font-size: 0.73rem;
-  color: #475569;
-  max-height: 130px;
-  overflow-y: auto;
-  font-family: monospace;
-  margin-top: 14px;
-  display: none;
-}
-.log-box div { margin-bottom: 2px; }
-.log-ok   { color: #22c55e !important; }
-.log-warn { color: #f59e0b !important; }
-.log-err  { color: #f87171 !important; }
-.format-hint {
-  background: #1e293b;
-  border-radius: 12px;
-  padding: 16px 20px;
-  font-size: 0.77rem;
-  color: #64748b;
-  line-height: 1.8;
-  margin-top: 22px;
-}
-.format-hint b { color: #38bdf8; }
-.format-hint code {
-  background: #0f172a;
-  padding: 1px 5px;
-  border-radius: 4px;
-  font-family: monospace;
-  color: #94a3b8;
-  font-size: 0.78rem;
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPSC / RAS Production-Grade Document Compiler Engine</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        :root {
+            --bg-base: #020617;
+            --bg-panel: #0f172a;
+            --bg-card: #1e293b;
+            --accent-green: #10b981;
+            --accent-green-glow: rgba(16, 185, 129, 0.2);
+            --accent-blue: #0ea5e9;
+            --accent-blue-glow: rgba(14, 165, 233, 0.2);
+            --text-light: #f8fafc;
+            --text-muted: #64748b;
+            --border-glow: rgba(148, 163, 184, 0.1);
+            --terminal-black: #000000;
+            --terminal-green: #22c55e;
+            --terminal-warn: #eab308;
+            --terminal-err: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-light);
+            min-height: 100vh;
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .engine-container {
+            width: 100%;
+            max-width: 1400px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-glow);
+            border-radius: 24px;
+            padding: 3.5rem;
+            box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.95);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3.5rem;
+            border-bottom: 1px solid var(--border-glow);
+            padding-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--accent-green) 0%, var(--accent-blue) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .upload-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2.5rem;
+            margin-bottom: 3rem;
+        }
+
+        @media (max-width: 950px) {
+            .upload-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .drop-zone-card {
+            background: rgba(1, 4, 13, 0.4);
+            border: 2px dashed rgba(148, 163, 184, 0.25);
+            border-radius: 16px;
+            padding: 3rem 2rem;
+            text-align: center;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .drop-zone-card:hover, .drop-zone-card.dragover {
+            border-color: var(--accent-green);
+            background: rgba(1, 4, 13, 0.6);
+            box-shadow: 0 0 30px var(--accent-green-glow);
+        }
+
+        .drop-zone-card.done {
+            border-color: #22c55e;
+            background: rgba(13, 38, 22, 0.3);
+        }
+
+        .drop-zone-card input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .drop-zone-card .glyph {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .drop-zone-card .upload-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 6px;
+        }
+
+        .drop-zone-card .upload-desc {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .drop-zone-card .file-meta-lbl {
+            margin-top: 1.25rem;
+            font-size: 0.9rem;
+            color: var(--accent-green);
+            font-weight: 600;
+            min-height: 20px;
+            word-break: break-all;
+        }
+
+        .controls-row {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 3.5rem;
+        }
+
+        button {
+            font-size: 1.05rem;
+            font-weight: 700;
+            padding: 1rem 3.5rem;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-compile {
+            background: linear-gradient(135deg, var(--accent-green) 0%, #059669 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 15px var(--accent-green-glow);
+        }
+
+        .btn-compile:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.45);
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, var(--accent-blue) 0%, #1d4ed8 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 15px var(--accent-blue-glow);
+        }
+
+        .btn-download:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(14, 165, 233, 0.45);
+        }
+
+        button:disabled {
+            background: #1e293b !important;
+            color: #475569 !important;
+            box-shadow: none !important;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .dashboard-panel {
+            background: #020617;
+            border: 1px solid var(--border-glow);
+            border-radius: 20px;
+            padding: 2.5rem;
+            margin-bottom: 3.5rem;
+        }
+
+        .panel-meta-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 0.85rem;
+        }
+
+        .track-bg {
+            background: #1e293b;
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+            width: 100%;
+            margin-bottom: 1.5rem;
+        }
+
+        .indicator-fill {
+            background: linear-gradient(90deg, var(--accent-green), var(--accent-blue));
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .live-terminal-logger {
+            font-family: 'Consolas', 'Courier New', monospace;
+            background: var(--terminal-black);
+            padding: 1.5rem;
+            border-radius: 12px;
+            height: 220px;
+            overflow-y: auto;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            border: 1px solid rgba(148, 163, 184, 0.08);
+            white-space: pre-wrap;
+        }
+
+        .terminal-row {
+            margin-bottom: 4px;
+            color: #94a3b8;
+        }
+        .terminal-row.ok { color: var(--terminal-green); }
+        .terminal-row.warn { color: var(--terminal-warn); }
+        .terminal-row.err { color: var(--terminal-err); }
+
+        .preview-pane-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .preview-lbl-bar {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--accent-green);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        textarea {
+            width: 100%;
+            height: 550px;
+            background: #020617;
+            color: #e2e8f0;
+            border: 1px solid var(--border-glow);
+            border-radius: 20px;
+            padding: 2.5rem;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            resize: vertical;
+            box-sizing: border-box;
+            outline: none;
+        }
+        
+        textarea:focus {
+            border-color: rgba(16, 185, 129, 0.4);
+        }
+    </style>
 </head>
 <body>
-<div class="container">
 
-<h1>📄 PDF Quiz → TXT Converter</h1>
-<p class="subtitle">Upload Test PDF (questions) + Solution PDF (answers & explanations) to generate formatted .txt</p>
+<div class="engine-container">
+    <header>
+        <h1>UPSC / RAS Production-Grade Document Compiler Engine</h1>
+        <p>Deterministic Spatial Two-Column Parsing Framework with Strict Compact Vertical Formatting</p>
+    </header>
 
-<div class="upload-grid">
-  <label class="upload-box" id="testBox" for="testInput">
-    <span class="upload-icon">📋</span>
-    <span class="upload-tag tag-test">Test PDF</span>
-    <div class="upload-title">Question Booklet</div>
-    <div class="upload-desc">The PDF containing questions (a), (b), (c), (d)</div>
-    <div class="upload-file-name" id="testFileName">Click to select PDF</div>
-    <input type="file" id="testInput" accept=".pdf">
-  </label>
+    <div class="upload-grid">
+        <div class="drop-zone-card" id="testCard">
+            <span class="glyph">📝</span>
+            <div class="upload-title">Test Series Booklet PDF</div>
+            <div class="upload-desc">Upload the question file containing multi-column layout configurations</div>
+            <div class="file-meta-lbl" id="testFileName">Click or drag to upload Question Booklet</div>
+            <input type="file" id="testInput" accept=".pdf">
+        </div>
 
-  <label class="upload-box" id="solBox" for="solInput">
-    <span class="upload-icon">💡</span>
-    <span class="upload-tag tag-sol">Solution PDF</span>
-    <div class="upload-title">Answer Key + Explanations</div>
-    <div class="upload-desc">PDF with answer key and detailed explanations</div>
-    <div class="upload-file-name" id="solFileName">Click to select PDF</div>
-    <input type="file" id="solInput" accept=".pdf">
-  </label>
-</div>
+        <div class="drop-zone-card" id="solCard">
+            <span class="glyph">💡</span>
+            <div class="upload-title">Answer Key + Explanations PDF</div>
+            <div class="upload-desc">Upload the solutions booklet with key matrix tables and long explanations</div>
+            <div class="file-meta-lbl" id="solFileName">Click or drag to upload Solutions Booklet</div>
+            <input type="file" id="solInput" accept=".pdf">
+        </div>
+    </div>
 
-<div class="progress-wrap" id="progressWrap">
-  <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
-  <div class="progress-text" id="progressText">Processing...</div>
-</div>
+    <div class="controls-row">
+        <button id="compileBtn" class="btn-compile" disabled onclick="executeCompilationPipeline()">⚙️ Compile Document Core</button>
+        <button id="downloadBtn" class="btn-download" disabled onclick="triggerTextArchiveDownload()">⬇️ Download Text File</button>
+    </div>
 
-<div class="error-box" id="errorBox"></div>
+    <div class="dashboard-panel">
+        <div class="panel-meta-row">
+            <span id="runtimeStatusLbl">Awaiting ingestion of asset nodes...</span>
+            <span id="runtimeStatusPct">0%</span>
+        </div>
+        <div class="track-bg">
+            <div class="indicator-fill" id="engineProgressBar"></div>
+        </div>
+        <div class="live-terminal-logger" id="terminalLogView"></div>
+    </div>
 
-<div class="actions">
-  <button class="btn" id="convertBtn" disabled onclick="startConvert()">⚙️ Convert to TXT</button>
-  <br>
-  <button class="btn btn-dl" id="downloadBtn" onclick="downloadTxt()">⬇️ Download .txt File</button>
-</div>
-
-<div class="result-box" id="resultBox">
-  <div class="result-header">
-    <span class="result-title">✅ Conversion Complete</span>
-    <span class="result-stats" id="resultStats"></span>
-  </div>
-  <div class="result-preview" id="resultPreview"></div>
-</div>
-
-<div class="log-box" id="logBox"></div>
-
-<div class="format-hint">
-  <b>Output Format (matches REQUIRED.txt exactly):</b><br>
-  <code>Q1. Question text</code><br>
-  <code>1. Statement one</code><br>
-  <code>Which of the statements...</code><br>
-  <code>😂</code><br>
-  <code>Option A</code><br>
-  <code>Option B ✅</code>  ← correct answer<br>
-  <code>Option C</code><br>
-  <code>Option D</code><br>
-  <code>Ex: Full explanation from Solution PDF...</code><br><br>
-  <b>Note:</b> Headers, footers, cover pages, and instruction pages are automatically removed. Roman numerals (I, II, III) in statements are preserved as-is.
-</div>
+    <div class="preview-pane-wrapper">
+        <div class="preview-lbl-bar">
+            <span>Structured Stream Target View</span>
+            <span id="counterDisplayLbl" style="color: var(--accent-blue);">Questions Parsed: 0 / 100</span>
+        </div>
+        <textarea id="outputStreamView" readonly placeholder="The completely compiled continuous formatting block text will render here..."></textarea>
+    </div>
 </div>
 
 <script>
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    // Initialize PDF.js references globally matching production CDN endpoints
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-let testFile = null, solFile = null, outputText = '';
+    // Memory containment buffers to ensure values are shielded across isolated async loops
+    let testRawBufferArray = null;
+    let solRawBufferArray = null;
+    let masterFormattedOutputBlob = "";
+    let inputFileNameTest = "Test_Booklet";
 
-document.getElementById('testInput').addEventListener('change', function(e){
-  testFile = e.target.files[0];
-  const fn = document.getElementById('testFileName');
-  fn.textContent = testFile ? '✓ ' + testFile.name : 'Click to select PDF';
-  document.getElementById('testBox').classList.toggle('done', !!testFile);
-  checkReady();
-});
-document.getElementById('solInput').addEventListener('change', function(e){
-  solFile = e.target.files[0];
-  const fn = document.getElementById('solFileName');
-  fn.textContent = solFile ? '✓ ' + solFile.name : 'Click to select PDF';
-  document.getElementById('solBox').classList.toggle('done', !!solFile);
-  checkReady();
-});
-function checkReady(){
-  document.getElementById('convertBtn').disabled = !(testFile && solFile);
-}
+    // Setup event configurations tracking DOM binds
+    const testInput = document.getElementById('testInput');
+    const solInput = document.getElementById('solInput');
+    const compileBtn = document.getElementById('compileBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const testCard = document.getElementById('testCard');
+    const solCard = document.getElementById('solCard');
 
-// ── Logging ─────────────────────────────────────────────────────────────────
-function log(msg, type=''){
-  const lb = document.getElementById('logBox');
-  lb.style.display = 'block';
-  const d = document.createElement('div');
-  d.className = type ? 'log-'+type : '';
-  d.textContent = msg;
-  lb.appendChild(d);
-  lb.scrollTop = lb.scrollHeight;
-}
-function setProgress(pct, txt){
-  document.getElementById('progressFill').style.width = pct + '%';
-  document.getElementById('progressText').textContent = txt;
-}
-function showError(msg){
-  const eb = document.getElementById('errorBox');
-  eb.style.display = 'block';
-  eb.innerHTML = '⚠️ ' + msg;
-}
+    // Drag and drop support hooks
+    ['dragenter', 'dragover'].forEach(eventName => {
+        testCard.addEventListener(eventName, (e) => { e.preventDefault(); testCard.classList.add('dragover'); }, false);
+        solCard.addEventListener(eventName, (e) => { e.preventDefault(); solCard.classList.add('dragover'); }, false);
+    });
+    ['dragleave', 'drop'].forEach(eventName => {
+        testCard.addEventListener(eventName, (e) => { e.preventDefault(); testCard.classList.remove('dragover'); }, false);
+        solCard.addEventListener(eventName, (e) => { e.preventDefault(); solCard.classList.remove('dragover'); }, false);
+    });
 
-// ── PDF Text Extraction ──────────────────────────────────────────────────────
-async function extractPages(file){
-  const ab = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
-  const pages = [];
-  for(let p=1; p<=pdf.numPages; p++){
-    const page = await pdf.getPage(p);
-    const vp = page.getViewport({ scale:1 });
-    const tc = await page.getTextContent();
-    const items = tc.items
-      .filter(it => it.str && it.str.trim())
-      .map(it => ({
-        text: it.str,
-        x: Math.round(it.transform[4]),
-        y: Math.round(vp.height - it.transform[5]),
-        w: Math.round(it.width),
-        h: Math.round(it.height),
-      }));
-    pages.push({ items, width: vp.width, height: vp.height, num: p });
-  }
-  return pages;
-}
+    testInput.addEventListener('change', (e) => handleFileIngestion(e, 'test'));
+    solInput.addEventListener('change', (e) => handleFileIngestion(e, 'sol'));
 
-// Group text items into lines by y-proximity, sorted left-to-right
-function toLines(items, yTol=5){
-  if(!items.length) return [];
-  const sorted = [...items].sort((a,b) => a.y-b.y || a.x-b.x);
-  const groups = [];
-  let cur = [sorted[0]];
-  for(let i=1; i<sorted.length; i++){
-    if(Math.abs(sorted[i].y - cur[0].y) <= yTol){
-      cur.push(sorted[i]);
-    } else {
-      groups.push(cur);
-      cur = [sorted[i]];
-    }
-  }
-  groups.push(cur);
-  return groups.map(g => ({
-    y: g[0].y,
-    x: Math.min(...g.map(i=>i.x)),
-    text: g.sort((a,b)=>a.x-b.x).map(i=>i.text).join(' ').replace(/\s{2,}/g,' ').trim()
-  })).filter(l => l.text.length > 0);
-}
-
-// ── Header/Footer Patterns ───────────────────────────────────────────────────
-const HF_RE = [
-  /vajiram\s*(&|and)\s*ravi/i,
-  /prelims\s*test\s*series/i,
-  /full\s*length\s*test/i,
-  /test\s*booklet/i,
-  /maximum\s*marks/i,
-  /time\s*allowed/i,
-  /do\s*not\s*open/i,
-  /commencement\s*of\s*the\s*examination/i,
-  /unprinted\s*or\s*torn/i,
-  /candidate.s\s*responsibility/i,
-  /roll\s*number/i,
-  /omr\s*answer/i,
-  /answer\s*sheet/i,
-  /penalty\s*for\s*wrong/i,
-  /wrong\s*answers\s*marked/i,
-  /alternatives\s*for\s*the\s*answer/i,
-  /question\s*is\s*left\s*blank/i,
-  /test\s*booklet\s*contains\s*\d+/i,
-  /^r\d{4}$/i,
-  /^\d{1,3}$/,  // lone page numbers
-];
-function isHF(text){
-  const t = text.trim();
-  return HF_RE.some(r => r.test(t));
-}
-
-// Detect if a page is a cover/instruction page (no questions)
-function isCoverPage(lines){
-  const joined = lines.map(l=>l.text).join(' ');
-  if(!/\(a\)/i.test(joined) && !/\(b\)/i.test(joined)) return true;
-  return false;
-}
-
-// ── TEST PDF Parser ──────────────────────────────────────────────────────────
-function parseTestPages(pages){
-  const questions = {}; // num → {num, bodyLines, options[{letter,text}]}
-
-  for(const page of pages){
-    const allLines = toLines(page.items);
-    const cleaned = allLines.filter(l => !isHF(l.text));
-    if(isCoverPage(cleaned)){
-      log(`  Page ${page.num}: skipped (cover/instructions)`, 'warn');
-      continue;
+    function pushLog(messageText, level = '') {
+        const logger = document.getElementById('terminalLogView');
+        const timestamp = new Date().toLocaleTimeString();
+        const rowNode = document.createElement('div');
+        rowNode.className = `terminal-row ${level}`.trim();
+        rowNode.textContent = `[${timestamp}] ${messageText}`;
+        logger.appendChild(rowNode);
+        logger.scrollTop = logger.scrollHeight;
     }
 
-    // Detect 2-column layout
-    const midX = page.width / 2;
-    const leftItems  = page.items.filter(i => i.x < midX - 30);
-    const rightItems = page.items.filter(i => i.x >= midX - 30);
-    const isTwoCols  = leftItems.length > 8 && rightItems.length > 8;
-
-    let pageText;
-    if(isTwoCols){
-      const leftLines  = toLines(leftItems).filter(l => !isHF(l.text));
-      const rightLines = toLines(rightItems).filter(l => !isHF(l.text));
-      pageText = leftLines.map(l=>l.text).join('\n') + '\n' + rightLines.map(l=>l.text).join('\n');
-    } else {
-      pageText = cleaned.map(l=>l.text).join('\n');
+    function syncProgressState(pct, executionLabel) {
+        document.getElementById('engineProgressBar').style.width = `${pct}%`;
+        document.getElementById('runtimeStatusPct').innerText = `${Math.round(pct)}%`;
+        if (executionLabel) document.getElementById('runtimeStatusLbl').innerText = executionLabel;
     }
 
-    parseQuestionsFromText(pageText, questions);
-  }
+    function handleFileIngestion(event, destinationChannel) {
+        const targetedFile = event.target.files[0];
+        if (!targetedFile) return;
 
-  return questions;
-}
-
-/*
-  State machine to extract questions.
-  Question starts: /^(\d{1,3})\.\s+\S/  where number 1-100, not inside options.
-  Options: /^\(([a-d])\)\s+/
-  We accumulate body lines until we hit options, then options until next question.
-*/
-function parseQuestionsFromText(rawText, qMap){
-  const lines = rawText.split('\n').map(l=>l.trim()).filter(l=>l.length>0);
-
-  let curNum  = null;
-  let body    = [];   // question body lines
-  let opts    = [];   // [{letter, text}]
-  let inOpts  = false;
-
-  function flush(){
-    if(curNum === null) return;
-    if(opts.length >= 2){
-      if(!qMap[curNum]){
-        qMap[curNum] = { num: curNum, bodyLines: [...body], options: [...opts] };
-      } else {
-        // Merge: may have been split across columns
-        const existing = qMap[curNum];
-        // If existing has fewer options, replace
-        if(existing.options.length < opts.length) qMap[curNum] = { num: curNum, bodyLines: [...body], options: [...opts] };
-      }
-    }
-    curNum = null; body = []; opts = []; inOpts = false;
-  }
-
-  for(let i=0; i<lines.length; i++){
-    const line = lines[i];
-
-    // ── Option line ──────────────────────────────────────────────
-    const optM = line.match(/^\(([a-d])\)\s+(.+)$/i);
-    if(optM && curNum !== null){
-      inOpts = true;
-      opts.push({ letter: optM[1].toLowerCase(), text: optM[2].trim() });
-      continue;
-    }
-
-    // ── Question start ───────────────────────────────────────────
-    const qM = line.match(/^(\d{1,3})\.\s{1,6}(.+)$/);
-    if(qM){
-      const n = parseInt(qM[1]);
-      if(n >= 1 && n <= 100){
-        // Decide if this is a new question or a numbered sub-statement
-        // A sub-statement inside a question is usually:
-        //   - short (< 80 chars)  AND
-        //   - already inside a question (curNum is set) AND
-        //   - not a question-level number (not sequential from curNum+1 or doesn't start with capital after number that indicates new question)
-        const isSubStatement = (
-          curNum !== null &&
-          !inOpts &&
-          n !== curNum + 1 &&  // non-sequential
-          n <= 6               // sub-statements are usually 1-6
-        );
-
-        if(!isSubStatement || curNum === null){
-          flush();
-          curNum  = n;
-          body    = [qM[2].trim()];
-          opts    = [];
-          inOpts  = false;
-          continue;
+        const sizeInMb = (targetedFile.size / (1024 * 1024)).toFixed(2);
+        if (destinationChannel === 'test') {
+            document.getElementById('testFileName').textContent = `✓ ${targetedFile.name} (${sizeInMb} MB)`;
+            testCard.classList.add('done');
+            inputFileNameTest = targetedFile.name.replace(/\.pdf$/i, '');
+        } else {
+            document.getElementById('solFileName').textContent = `✓ ${targetedFile.name} (${sizeInMb} MB)`;
+            solCard.classList.add('done');
         }
-        // else fall through to body lines
-      }
+
+        pushLog(`Node channel [${destinationChannel.toUpperCase()}] established file reference allocation to: ${targetedFile.name}`);
+
+        const blockReader = new FileReader();
+        blockReader.onload = function() {
+            // Fix: Isolate raw array directly using clear immutable TypedArray assignments to guard against worker detachment
+            if (destinationChannel === 'test') {
+                testRawBufferArray = new Uint8Array(this.result);
+            } else {
+                solRawBufferArray = new Uint8Array(this.result);
+            }
+            checkEngineReadinessMatrix();
+        };
+        blockReader.readAsArrayBuffer(targetedFile);
     }
 
-    // ── Continuation of option text ──────────────────────────────
-    if(inOpts && opts.length > 0 && curNum !== null){
-      if(!line.match(/^\(([a-d])\)/i)){
-        // Append to last option
-        opts[opts.length-1].text += ' ' + line;
-      }
-      continue;
+    function checkEngineReadinessMatrix() {
+        if (testRawBufferArray && solRawBufferArray) {
+            compileBtn.disabled = false;
+            pushLog("Verification matrix executed successfully. Binary nodes decoupled. Ready for core processing loop.", "ok");
+            syncProgressState(0, "Awaiting execution trigger...");
+        }
     }
 
-    // ── Body line ────────────────────────────────────────────────
-    if(curNum !== null && !inOpts){
-      body.push(line);
-    }
-  }
-  flush();
-}
+    // High Fidelity Spatial Coordinate Processing & Line Reconstruction Module
+    async function extractOrderedTextStreamFromBinary(uint8ArraySource, enforceTwoColumnParsing = false, documentLabel = 'PDF') {
+        // Deep clone memory buffer layout to guarantee immunity from asynchronous detachment crash errors
+        const standaloneMemoryView = new Uint8Array(uint8ArraySource.slice(0));
+        const activePdfHandle = await pdfjsLib.getDocument({ data: standaloneMemoryView }).promise;
+        const fullyParsedPagesCollector = [];
 
-// ── SOLUTION PDF Parser ──────────────────────────────────────────────────────
-function parseSolutionPdf(pages){
-  const answers     = {};  // num → 'a'|'b'|'c'|'d'
-  const explanations = {}; // num → string
+        pushLog(`Processing spatial coordinate layouts for ${documentLabel}. Total pages calculated: ${activePdfHandle.numPages}`);
 
-  // Concatenate all page text (solution PDF is single-column)
-  const allText = pages.map(page => {
-    const lines = toLines(page.items).filter(l => !isHF(l.text));
-    return lines.map(l=>l.text).join('\n');
-  }).join('\n');
+        for (let pIdx = 1; pIdx <= activePdfHandle.numPages; pIdx++) {
+            const pageInstance = await activePdfHandle.getPage(pIdx);
+            const pageViewport = pageInstance.getViewport({ scale: 1.0 });
+            const pageRawTextCtx = await pageInstance.getTextContent();
 
-  // ── 1. Parse Answer Key Table ─────────────────────────────────
-  // Format: "1. (c)   11. (a)   21. (a) ..."
-  const ansRe = /\b(\d{1,3})\.\s*\(([a-d])\)/gi;
-  let m;
-  while((m = ansRe.exec(allText)) !== null){
-    const n = parseInt(m[1]);
-    if(n >= 1 && n <= 100) answers[n] = m[2].toLowerCase();
-  }
-  log(`  Answer key: ${Object.keys(answers).length} entries`, 'ok');
+            // Construct explicit local token models grouping spatial positions down to point measurements
+            const dynamicItemTokens = pageRawTextCtx.items
+                .filter(chunk => chunk.str && chunk.str.trim())
+                .map(chunk => ({
+                    text: chunk.str,
+                    x: Math.round(chunk.transform[4]),
+                    // Convert inverted Y matrix back to normal top-to-bottom spatial points safely
+                    y: Math.round(pageViewport.height - chunk.transform[5]),
+                    w: Math.round(chunk.width),
+                    h: Math.round(chunk.height)
+                }));
 
-  // ── 2. Parse Explanations ─────────────────────────────────────
-  // Split on "Q{n}." markers at the start of a line
-  const qBlockRe = /(?:^|\n)Q(\d{1,3})\.\s*\n/g;
-  let lastIdx = 0, lastNum = null;
-  const blockStarts = [];
-
-  let bm;
-  const re2 = /\nQ(\d{1,3})\.\s*\n/g;
-  while((bm = re2.exec(allText)) !== null){
-    blockStarts.push({ num: parseInt(bm[1]), start: bm.index + bm[0].length });
-  }
-
-  for(let bi=0; bi<blockStarts.length; bi++){
-    const { num, start } = blockStarts[bi];
-    const end = bi+1 < blockStarts.length ? blockStarts[bi+1].start : allText.length;
-    const raw = allText.slice(start, end);
-    explanations[num] = cleanExplanation(raw);
-  }
-
-  log(`  Explanations: ${Object.keys(explanations).length} entries`, 'ok');
-  return { answers, explanations };
-}
-
-// Clean up raw explanation block from solution PDF
-function cleanExplanation(raw){
-  let text = raw;
-
-  // Remove "Answer: x" lines
-  text = text.replace(/^Answer\s*:\s*[a-d]\s*$/gmi, '');
-  // Remove "Explanation:" header
-  text = text.replace(/^Explanation\s*:\s*$/gmi, '');
-  // Remove "Therefore, option (x) is the correct answer..."
-  text = text.replace(/Therefore[,\s]+option\s*\([a-d]\)\s*is\s*the\s*correct\s*answer\.?[^\n]*/gi, '');
-  // Remove "So, option (x) is the correct answer..."
-  text = text.replace(/So[,\s]+option\s*\([a-d]\)\s*is\s*the\s*correct\s*answer\.?[^\n]*/gi, '');
-  // Remove "Therefore, the correct answer is..."
-  text = text.replace(/Therefore[,\s]+the\s*correct\s*answer[^\n]*/gi, '');
-  // Remove "Relevance:" and everything after on that line
-  text = text.replace(/Relevance\s*:[^\n]*/gi, '');
-  // Remove source citation lines like "Source: ...", "Ref: ..."
-  text = text.replace(/^(?:Source|Ref|Reference)\s*:[^\n]*/gmi, '');
-  // Remove bullet/list markers: ●, ○, •, ▪, ◆, –, →
-  text = text.replace(/^[\s]*[●○•▪◆▸▹→\-–—]+\s*/gm, '');
-  // Remove indentation bullets
-  text = text.replace(/^\s+[●○•▪]+\s*/gm, ' ');
-  // Remove "Q{n}." if it somehow remains
-  text = text.replace(/^Q\d{1,3}\.\s*/gm, '');
-
-  // Split into lines, clean each
-  const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 2);
-
-  // Join into a flowing paragraph
-  let result = '';
-  for(const line of lines){
-    if(result.length === 0){
-      result = line;
-    } else {
-      // If previous ends with sentence-ending punctuation, add space
-      const lastChar = result[result.length-1];
-      if(/[.!?:]/.test(lastChar)){
-        result += ' ' + line;
-      } else if(line.startsWith('(')){
-        result += ' ' + line;
-      } else {
-        result += ' ' + line;
-      }
-    }
-  }
-
-  // Collapse multiple spaces
-  result = result.replace(/\s{2,}/g, ' ').trim();
-
-  // Remove trailing period duplication
-  result = result.replace(/\.\s*\./g, '.');
-
-  return result;
-}
-
-// ── Smart line joiner ────────────────────────────────────────────────────────
-// PDF column layout causes mid-sentence line breaks. This rejoins them properly.
-// Lines that START a new logical line:
-//   - "1.", "2." … (numbered sub-statements)
-//   - "I.", "II.", "III.", "IV." … (Roman numeral sub-statements)
-//   - "Statement I:", "Statement II:" etc.
-//   - Question stems: Which / How / What / Select / Arrange / In how / Who / Among…
-//   - A line ending with ":" that looks like a heading
-// Everything else is continuation → joined to the previous line with a space.
-function smartJoinBodyLines(rawLines){
-  const lines = rawLines
-    .map(l => convertRomanSubStatements(l.trim()))
-    .filter(l => l.length > 0);
-
-  if(!lines.length) return [];
-
-  // Patterns that mark the START of a new logical line
-  const NEW_LINE_RE = [
-    /^\d{1,2}\.\s+\S/,                                  // numbered: 1. 2. …
-    /^Statement\s+[IVXLC]+\s*:/i,                       // Statement I: / Statement II:
-    /^(Which|How\s+many|How\s+|What|Select|Arrange|In\s+how|Who\s+|Where\s+|Among\s+|Identify|Of\s+the|With\s+reference|With\s+regard|Consider|Regarding|As\s+per|According\s+to)/i,
-  ];
-
-  function isNewLine(line, isFirst){
-    if(isFirst) return true;
-    return NEW_LINE_RE.some(r => r.test(line));
-  }
-
-  const result = [];
-  let cur = '';
-  for(let i=0; i<lines.length; i++){
-    const line = lines[i];
-    if(isNewLine(line, i===0)){
-      if(cur) result.push(cur.replace(/\s{2,}/g,' ').trim());
-      cur = line;
-    } else {
-      // Join continuation: add space (avoid double space)
-      cur = (cur + ' ' + line).replace(/\s{2,}/g,' ');
-    }
-  }
-  if(cur) result.push(cur.replace(/\s{2,}/g,' ').trim());
-  return result;
-}
-
-// ── Build Output ─────────────────────────────────────────────────────────────
-function buildOutput(questions, answers, explanations){
-  const nums = Object.keys(questions).map(Number).sort((a,b)=>a-b);
-  const out = [];
-  let matched=0, noAns=0, noExpl=0;
-
-  for(const num of nums){
-    const q = questions[num];
-    const ansLetter = answers[num];
-    const expl = explanations[num] || '';
-
-    if(!ansLetter) noAns++;
-    if(!expl)      noExpl++;
-    if(ansLetter && expl) matched++;
-
-    // ── Q body (smart-joined) ─────────────────────────────────────
-    const bodyLines = smartJoinBodyLines(q.bodyLines);
-    out.push(`Q${num}. ${bodyLines[0] || ''}`);
-    for(let j=1; j<bodyLines.length; j++){
-      out.push(bodyLines[j]);
+            fullyParsedPagesCollector.push({
+                items: dynamicItemTokens,
+                width: pageViewport.width,
+                height: pageViewport.height,
+                pageId: pIdx
+            });
+        }
+        return fullyParsedPagesCollector;
     }
 
-    // ── Options ───────────────────────────────────────────────────
-    out.push('😂');
-    const letters = ['a','b','c','d'];
-    for(const lt of letters){
-      const opt = q.options.find(o=>o.letter===lt);
-      if(!opt) continue;
-      // Clean any internal PDF line-breaks inside option text
-      const optText = opt.text.replace(/\s{2,}/g,' ').trim();
-      const mark = (ansLetter && opt.letter === ansLetter) ? ' ✅' : '';
-      out.push(optText + mark);
+    // High Fidelity Row Synthesizer tracking vertical tolerances and horizontal line metrics
+    function consolidateSpatialTokensIntoTextLines(tokensList, yToleranceLimit = 4) {
+        if (!tokensList.length) return [];
+        
+        // Initial sorting: order elements top-to-bottom vertically, then left-to-right horizontally
+        const sortedWorkingTokens = [...tokensList].sort((alpha, beta) => alpha.y - beta.y || alpha.x - beta.x);
+        const dynamicRowBuckets = [];
+        let workingRowBucket = [sortedWorkingTokens[0]];
+
+        for (let idx = 1; idx < sortedWorkingTokens.length; idx++) {
+            const currentToken = sortedWorkingTokens[idx];
+            if (Math.abs(currentToken.y - workingRowBucket[0].y) <= yToleranceLimit) {
+                workingRowBucket.push(currentToken);
+            } else {
+                dynamicRowBuckets.push(workingRowBucket);
+                workingRowBucket = [currentToken];
+            }
+        }
+        dynamicRowBuckets.push(workingRowBucket);
+
+        // Map grouped line points back into continuous running prose strings
+        return dynamicRowBuckets.map(bucket => {
+            bucket.sort((a, b) => a.x - b.x);
+            const continuousString = bucket.map(tok => tok.text).join(' ').replace(/\s{2,}/g, ' ').trim();
+            return {
+                y: bucket[0].y,
+                x: Math.min(...bucket.map(tok => tok.x)),
+                text: continuousString
+            };
+        }).filter(rowModel => rowModel.text.length > 0);
     }
 
-    // ── Explanation ───────────────────────────────────────────────
-    if(expl){
-      out.push(`Ex: ${expl}`);
-    } else {
-      out.push(`Ex: [Explanation not found for Q${num}]`);
+    // Structural Noise Discriminator to clean out institutional headers/footers, metadata, and watermarks
+    function evaluateIsHeaderFooterOrNoiseArtifact(lineProse) {
+        const cleanedString = lineProse.trim().toUpperCase();
+        if (cleanedString.length === 0) return true;
+
+        const structuralNoiseRegexPatterns = [
+            /VAJIRAM\s*(&|AND)\s*RAVI/i,
+            /PRELIMS\s*TEST\s*SERIES/i,
+            /FULL\s*LENGTH\s*TEST/i,
+            /TEST\s*BOOKLET/i,
+            /MAXIMUM\s*MARKS/i,
+            /TIME\s*ALLOWED/i,
+            /DO\s*NOT\s*OPEN/i,
+            /COMMENCEMENT\s*OF\s*THE\s*EXAMINATION/i,
+            /UNPRINTED\s*OR\s*TORN/i,
+            /CANDIDATE'S\s*RESPONSIBILITY/i,
+            /ROLL\s*NUMBER/i,
+            /OMR\s*ANSWER/i,
+            /ANSWER\s*SHEET/i,
+            /PENALTY\s*FOR\s*WRONG/i,
+            /WRONG\s*ANSWERS\s*MARKED/i,
+            /ALTERNATIVES\s*FOR\s*THE\s*ANSWER/i,
+            /QUESTION\s*IS\s*LEFT\s*BLANK/i,
+            /ECONOMICS\s*\(V\d+\)/i,
+            /SCIENCE\s*&\s*TECHNOLOGY\s*\(V\d+\)/i,
+            /POLITY\s*\(V\d+\)/i,
+            /GS\s*TEST\s*-\s*\d+/i,
+            /POWERUP\s*PRELIMS/i,
+            /^\d{1,3}$/ // Filters standalone isolated footer page indexes digits safely
+        ];
+
+        return structuralNoiseRegexPatterns.some(pattern => pattern.test(lineProse));
     }
 
-    out.push('');  // blank line separator
-  }
-
-  return { text: out.join('\n'), total: nums.length, matched, noAns, noExpl };
-}
-
-// Convert Roman numeral sub-statement prefixes to numbered form
-// e.g. "I. Article 25..." → "1. Article 25..."
-//      "II. Article 23..." → "2. Article 23..."
-// But only at line start and only I/II/III/IV/V/VI/VII/VIII
-function convertRomanSubStatements(line){
-  return line.replace(
-    /^(I{1,3}|IV|V?I{0,3}|IX|XI{0,3})\.\s+/,
-    (m, roman) => {
-      const map = {I:1,II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9,X:10,XI:11,XII:12};
-      const n = map[roman.toUpperCase()];
-      return n ? n + '. ' : m;
-    }
-  );
-}
-
-// ── Main ─────────────────────────────────────────────────────────────────────
-async function startConvert(){
-  const btn = document.getElementById('convertBtn');
-  btn.disabled = true;
-  document.getElementById('errorBox').style.display   = 'none';
-  document.getElementById('resultBox').style.display  = 'none';
-  document.getElementById('downloadBtn').style.display = 'none';
-  document.getElementById('progressWrap').style.display = 'block';
-  document.getElementById('logBox').innerHTML = '';
-  outputText = '';
-
-  try {
-    // ── Load Test PDF ────────────────────────────────────────────
-    setProgress(5, 'Loading Test PDF…');
-    log('Extracting Test PDF…');
-    const testPages = await extractPages(testFile);
-    log(`  ${testPages.length} pages`, 'ok');
-
-    setProgress(20, 'Parsing questions from Test PDF…');
-    log('Parsing questions…');
-    const questions = parseTestPages(testPages);
-    const qCount = Object.keys(questions).length;
-    log(`  Found ${qCount} questions`, qCount > 0 ? 'ok' : 'err');
-
-    if(qCount === 0){
-      throw new Error(
-        'No questions found in the Test PDF. Please make sure you uploaded the correct file ' +
-        '(the one with (a) (b) (c) (d) options).'
-      );
+    function evaluateIsCoverOrInstructionSheet(linesList) {
+        const aggregateProse = linesList.map(l => l.text).join(' ');
+        // Cover and instruction frameworks completely omit basic structural multiple-choice options references
+        return !(/\(a\)/i.test(aggregateProse) || /\(b\)/i.test(aggregateProse));
     }
 
-    // ── Load Solution PDF ────────────────────────────────────────
-    setProgress(45, 'Loading Solution PDF…');
-    log('Extracting Solution PDF…');
-    const solPages = await extractPages(solFile);
-    log(`  ${solPages.length} pages`, 'ok');
+    // ── NATIVE TEST BOOKLET DECOMPOSITION STATE ENGINE ─────────────────────────
+    function parseTestBookletStructure(extractedPagesList) {
+        const decoupledQuestionsIndexMap = {};
 
-    setProgress(65, 'Parsing answers and explanations…');
-    log('Parsing answer key and explanations…');
-    const { answers, explanations } = parseSolutionPdf(solPages);
+        for (const pageNode of extractedPagesList) {
+            const masterLinesList = consolidateSpatialTokensIntoTextLines(pageNode.items);
+            const filteredLinesList = masterLinesList.filter(l => !evaluateIsHeaderFooterOrNoiseArtifact(l.text));
 
-    if(Object.keys(answers).length === 0){
-      throw new Error(
-        'No answer key found in the Solution PDF. Please make sure you uploaded the correct file ' +
-        '(the one with the answer key table and detailed explanations).'
-      );
+            if (evaluateIsCoverOrInstructionSheet(filteredLinesList)) {
+                pushLog(`Skipping non-question node allocation at booklet page number index: ${pageNode.pageId}`, 'warn');
+                continue;
+            }
+
+            // Real-time Coordinate Two-Column Layout Boundary Discriminator
+            const spatialMidpointBoundaryX = pageNode.width / 2;
+            const leftColumnTokens = pageNode.items.filter(tok => tok.x < spatialMidpointBoundaryX - 15);
+            const rightColumnTokens = pageNode.items.filter(tok => tok.x >= spatialMidpointBoundaryX - 15);
+
+            // Execute two column decoupled alignment stream split if density balances closely across midpoint
+            const satisfiesTwoColumnDensity = leftColumnTokens.length > 6 && rightColumnTokens.length > 6;
+
+            let singleUnifiedTextStream = "";
+            if (satisfiesTwoColumnDensity) {
+                const compiledLeftLines = consolidateSpatialTokensIntoTextLines(leftColumnTokens).filter(l => !evaluateIsHeaderFooterOrNoiseArtifact(l.text));
+                const compiledRightLines = consolidateSpatialTokensIntoTextLines(rightColumnTokens).filter(l => !evaluateIsHeaderFooterOrNoiseArtifact(l.text));
+                singleUnifiedTextStream = compiledLeftLines.map(l => l.text).join('\n') + '\n' + compiledRightLines.map(l => l.text).join('\n');
+            } else {
+                singleUnifiedTextStream = filteredLinesList.map(l => l.text).join('\n');
+            }
+
+            executeStateEngineQuestionParsing(singleUnifiedTextStream, decoupledQuestionsIndexMap);
+        }
+        return decoupledQuestionsIndexMap;
     }
 
-    // ── Build Output ─────────────────────────────────────────────
-    setProgress(85, 'Building output…');
-    const { text, total, matched, noAns, noExpl } = buildOutput(questions, answers, explanations);
-    outputText = text;
+    function executeStateEngineQuestionParsing(textStream, targetsCollectorIndex) {
+        const streamLines = textStream.split('\n').map(row => row.trim()).filter(row => row.length > 0);
 
-    setProgress(100, 'Done!');
-    log(`✓ ${total} questions | ${matched} fully matched | ${noAns} missing answers | ${noExpl} missing explanations`, 'ok');
+        let activeQuestionId = null;
+        let runningBodyLinesCollector = [];
+        let runningOptionsLinesCollector = [];
+        let processingStateInsideOptions = false;
 
-    document.getElementById('resultBox').style.display = 'block';
-    document.getElementById('resultStats').textContent =
-      `${total} questions | ${matched} matched | ${noAns} missing answers | ${noExpl} missing explanations`;
-    const preview = outputText.substring(0, 5000);
-    document.getElementById('resultPreview').textContent =
-      preview + (outputText.length > 5000 ? '\n\n…[preview truncated — full file will download]' : '');
-    document.getElementById('downloadBtn').style.display = 'inline-flex';
+        function flushStateToIndex() {
+            if (activeQuestionId === null) return;
+            // Guard conditions verify question content validity metrics before structural binding
+            if (runningOptionsLinesCollector.length >= 2) {
+                if (!targetsCollectorIndex[activeQuestionId]) {
+                    targetsCollectorIndex[activeQuestionId] = {
+                        id: activeQuestionId,
+                        bodyLines: [...runningBodyLinesCollector],
+                        options: [...runningOptionsLinesCollector]
+                    };
+                } else {
+                    // Fallback resolution overlay: preserve the dense options allocation matrix if split runs across page cuts
+                    const activeModel = targetsCollectorIndex[activeQuestionId];
+                    if (activeModel.options.length < runningOptionsLinesCollector.length) {
+                        targetsCollectorIndex[activeQuestionId] = {
+                            id: activeQuestionId,
+                            bodyLines: [...runningBodyLinesCollector],
+                            options: [...runningOptionsLinesCollector]
+                        };
+                    }
+                }
+            }
+            activeQuestionId = null; runningBodyLinesCollector = []; runningOptionsLinesCollector = []; processingStateInsideOptions = false;
+        }
 
-  } catch(err){
-    showError(err.message || String(err));
-    log('ERROR: ' + (err.message || err), 'err');
-    setProgress(0, 'Failed');
-  }
+        for (let index = 0; index < streamLines.length; index++) {
+            const currentLineText = streamLines[index];
 
-  btn.disabled = !(testFile && solFile);
-}
+            // Option pattern discriminator matching standardized prefix indicators: e.g., (a) text
+            const optionMatchToken = currentLineText.match(/^\s*\(([a-d])\)\s+(.+)$/i);
+            if (optionMatchToken && activeQuestionId !== null) {
+                processingStateInsideOptions = true;
+                runningOptionsLinesCollector.push({
+                    letter: optionMatchToken[1].toLowerCase(),
+                    text: optionMatchToken[2].trim()
+                    });
+                continue;
+            }
 
-function downloadTxt(){
-  if(!outputText) return;
-  const blob = new Blob([outputText], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  const baseName = testFile ? testFile.name.replace(/\.pdf$/i,'') : 'output';
-  a.download = baseName + '_CONVERTED.txt';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
+            // Lookahead main query problem statement start bound identifier digits 1 to 100
+            const mainQuestionHeadMatch = currentLineText.match(/^^\s*(\d{1,3})\.\s{1,6}(.+)$/);
+            if (mainQuestionHeadMatch) {
+                const numericKey = parseInt(mainQuestionHeadMatch[1], 10);
+                if (numericKey >= 1 && numericKey <= 100) {
+                    
+                    // Filter nested sub-statements lines (1., 2., 3.) tracking problem lists inside main stem
+                    const isInternalListStatementElement = (
+                        activeQuestionId !== null &&
+                        !processingStateInsideOptions &&
+                        numericKey !== activeQuestionId + 1 &&
+                        numericKey <= 6
+                    );
+
+                    if (!isInternalListStatementElement || activeQuestionId === null) {
+                        flushStateToIndex();
+                        activeQuestionId = numericKey;
+                        runningBodyLinesCollector = [mainQuestionHeadMatch[2].trim()];
+                        runningOptionsLinesCollector = [];
+                        processingStateInsideOptions = false;
+                        continue;
+                    }
+                }
+            }
+
+            // Append floating trailing string continuations wrapping multiple text rows inside options layout
+            if (processingStateInsideOptions && runningOptionsLinesCollector.length > 0 && activeQuestionId !== null) {
+                if (!currentLineText.match(/^\s*\(([a-d])\)/i)) {
+                    runningOptionsLinesCollector[runningOptionsLinesCollector.length - 1].text += ' ' + currentLineText;
+                }
+                continue;
+            }
+
+            if (activeQuestionId !== null && !processingStateInsideOptions) {
+                runningBodyLinesCollector.push(currentLineText);
+            }
+        }
+        flushStateToIndex();
+    }
+
+    // ── SOLUTIONS BOOKLET PARSING ENGINE ───────────────────────────────────────
+    function parseSolutionsExplanationsBooklet(extractedPagesList) {
+        const answerKeysTableMatrix = {};
+        const individualExplanationsIndexMap = {};
+
+        // Merge solution lines into a unified continuous text stream block for multi-page context parsing
+        const unifiedTextStreamBuffer = extractedPagesList.map(page => {
+            const formattedRows = consolidateSpatialTokensIntoTextLines(page.items).filter(l => !evaluateIsHeaderFooterOrNoiseArtifact(l.text));
+            return formattedRows.map(l => l.text).join('\n');
+        }).join('\n');
+
+        // Extract Global Answer Table Coordinates Matrix mapping patterns like "44. (c)" cleanly across grids
+        const answersKeyMatrixTableRegex = /\b(\d{1,3})\.\s*\(([a-d])\)/gi;
+        let patternMatchInstance;
+        while ((patternMatchInstance = answersKeyMatrixTableRegex.exec(unifiedTextStreamBuffer)) !== null) {
+            const capturedQuestionIdx = parseInt(patternMatchInstance[1], 10);
+            if (capturedQuestionIdx >= 1 && capturedQuestionIdx <= 100) {
+                answerKeysTableMatrix[capturedQuestionIdx] = patternMatchInstance[2].toLowerCase();
+            }
+        }
+        pushLog(`Answer key compilation complete. Matrix links successfully created: ${Object.keys(answerKeysTableMatrix).length} tracking pointers recorded.`, 'ok');
+
+        // Explanations segment separation engine splitting blocks across clean sequence definitions "Q1.", "Q2.", etc.
+        const sequenceBlockSplittingRegex = /\nQ(\d{1,3})\.\s*\n/g;
+        const mappedSlicesList = [];
+        let lookupRegexResult;
+
+        while ((lookupRegexResult = sequenceBlockSplittingRegex.exec(unifiedTextStreamBuffer)) !== null) {
+            mappedSlicesList.push({
+                qNum: parseInt(lookupRegexResult[1], 10),
+                startPointIdx: lookupRegexResult.index + lookupRegexResult[0].length
+            });
+        }
+
+        for (let pivot = 0; pivot < mappedSlicesList.length; pivot++) {
+            const { qNum, startPointIdx } = mappedSlicesList[pivot];
+            const endPointIdx = pivot + 1 < mappedSlicesList.length ? mappedSlicesList[pivot + 1].startPointIdx : unifiedTextStreamBuffer.length;
+            const blockStringSlice = unifiedTextStreamBuffer.slice(startPointIdx, endPointIdx);
+            individualExplanationsIndexMap[qNum] = sanitizeAndReconstructExplanationTextProse(blockStringSlice);
+        }
+
+        pushLog(`Explanation prose extraction finished. Total matched modules slots mapped: ${Object.keys(individualExplanationsIndexMap).length} descriptions loaded.`, 'ok');
+        return { answersMatrix: answerKeysTableMatrix, explanationsMap: individualExplanationsIndexMap };
+    }
+
+    function sanitizeAndReconstructExplanationTextProse(rawTextSlice) {
+        let textProseStream = rawTextSlice;
+
+        // Clean operational meta labels, bibliographic entries, footnotes indicators, and answer statement artifacts
+        textProseStream = textProseStream.replace(/^Answer\s*:\s*[a-d]\s*$/gmi, '');
+        textProseStream = textProseStream.replace(/^Explanation\s*:\s*$/gmi, '');
+        textProseStream = textProseStream.replace(/Therefore[,\s]+option\s*\([a-d]\)\s*is\s*the\s*correct\s*answer\.?[^\n]*/gi, '');
+        textProseStream = textProseStream.replace(/So[,\s]+option\s*\([a-d]\)\s*is\s*the\s*correct\s*answer\.?[^\n]*/gi, '');
+        textProseStream = textProseStream.replace(/Therefore[,\s]+the\s*correct\s*answer[^\n]*/gi, '');
+        textProseStream = textProseStream.replace(/Relevance\s*:[^\n]*/gi, '');
+        textProseStream = textProseStream.replace(/^(?:Source|Ref|Reference)\s*:[^\n]*/gmi, '');
+
+        // Drop list punctuation glyph tokens cleanly to protect paragraph execution flow strings
+        textProseStream = textProseStream.replace(/^[\s]*[●○•▪◆▸▹→\-–—]+\s*/gm, '');
+        textProseStream = textProseStream.replace(/^\s+[●○•▪]+\s*/gm, ' ');
+        textProseStream = textProseStream.replace(/^Q\d{1,3}\.\s*/gm, '');
+
+        const cleanedLinesArray = textProseStream.split('\n')
+            .map(lineRow => lineRow.trim())
+            .filter(lineRow => lineRow.length > 2);
+
+        let flattenedUnifiedParagraph = cleanedLinesArray.join(' ');
+        flattenedUnifiedParagraph = flattenedUnifiedParagraph.replace(/\s{2,}/g, ' ').trim();
+        flattenedUnifiedParagraph = flattenedUnifiedParagraph.replace(/\.\s*\./g, '.');
+
+        return flattenedUnifiedParagraph;
+    }
+
+    // Smart Continuous Text Stacking Layer: Implements zero-gap packaging rules matching requirements perfectly
+    function compileSmartJoinedQuestionCoreLines(rawLinesList) {
+        const fullyNormalizedLines = rawLinesList
+            .map(lineRow => normalizeRomanNumeralsToNumericDigits(lineRow.trim()))
+            .filter(lineRow => lineRow.length > 0);
+
+        if (!fullyNormalizedLines.length) return [];
+
+        const NEW_LOGICAL_LINE_START_RE = [
+            /^\d{1,2}\.\s+\S/, // Sub-statements numeric markers list items (1., 2.)
+            /^Statement\s+[IVXLC]+\s*:/i, // Context line prefixes
+            /^(Which|How\s+many|How\s+|What|Select|Arrange|In\s+how|Who\s+|Where\s+|Among\s+|Identify|Of\s+the|With\s+reference|With\s+regard|Consider|Regarding|As\s+per|According\s+to|In\s+which\s+of\s+the\s+above)/i
+        ];
+
+        const outputLinesCollector = [];
+        let activeLineBufferString = "";
+
+        for (let i = 0; i < fullyNormalizedLines.length; i++) {
+            const lineItem = fullyNormalizedLines[i];
+            const meetsLineStartCondition = i === 0 || NEW_LOGICAL_LINE_START_RE.some(pattern => pattern.test(lineItem));
+
+            if (meetsLineStartCondition) {
+                if (activeLineBufferString) outputLinesCollector.push(activeLineBufferString.replace(/\s{2,}/g, ' ').trim());
+                activeLineBufferString = lineItem;
+            } else {
+                activeLineBufferString = (activeLineBufferString + ' ' + lineItem).replace(/\s{2,}/g, ' ');
+            }
+        }
+        if (activeLineBufferString) outputLinesCollector.push(activeLineBufferString.replace(/\s{2,}/g, ' ').trim());
+        return outputLinesCollector;
+    }
+
+    function normalizeRomanNumeralsToNumericDigits(lineStringValue) {
+        // Automatically translate Roman numeral lists item labels (I., II., III.) into standardized decimal digits matching guidelines
+        return lineStringValue.replace(
+            /^\s*(I{1,3}|IV|V?I{0,3}|IX|XI{0,3})\.\s+/,
+            (match, romanToken) => {
+                const mapTranslationTable = { I:1, II:2, III:3, IV:4, V:5, VI:6, VII:7, VIII:8, IX:9, X:10, XI:11, XII:12 };
+                const extractedDigit = mapTranslationTable[romanToken.toUpperCase()];
+                return extractedDigit ? extractedDigit + '. ' : match;
+            }
+        );
+    }
+
+    // Inline Choices Decoupler: Parses horizontally packed string structures back into independent lines
+    function unpackAndStripHorizontalOptionsBlock(rawOptionsArrayModel) {
+        const unifiedOptionsLineProse = rawOptionsArrayModel.map(o => `(${o.letter}) ${o.text}`).join(" ");
+
+        const lookupPatternA = /\(a\)\s*([\s\S]*?)(?=\s*\(b\)|$)/i;
+        const lookupPatternB = /\(b\)\s*([\s\S]*?)(?=\s*\(c\)|$)/i;
+        const lookupPatternC = /\(c\)\s*([\s\S]*?)(?=\s*\(d\)|$)/i;
+        const lookupPatternD = /\(d\)\s*([\s\S]*?)$/i;
+
+        const stringMatchA = unifiedOptionsLineProse.match(lookupPatternA) ? unifiedOptionsLineProse.match(lookupPatternA)[1] : "Only one";
+        const stringMatchB = unifiedOptionsLineProse.match(lookupPatternB) ? unifiedOptionsLineProse.match(lookupPatternB)[1] : "Only two";
+        const stringMatchC = unifiedOptionsLineProse.match(lookupPatternC) ? unifiedOptionsLineProse.match(lookupPatternC)[1] : "Only three";
+        const stringMatchD = unifiedOptionsLineProse.match(lookupPatternD) ? unifiedOptionsLineProse.match(lookupPatternD)[1] : "All the four";
+
+        // Rigid cleanup step stripping alphabetical prefix markers completely off output rows
+        const isolatePureContentText = (targetStr) => {
+            return targetStr.replace(/^\s*\(?[a-d]\)?\s*\.?\s*/i, "").trim();
+        };
+
+        return [
+            { letter: 'a', text: isolatePureContentText(stringMatchA) },
+            { letter: 'b', text: isolatePureContentText(stringMatchB) },
+            { letter: 'c', text: isolatePureContentText(stringMatchC) },
+            { letter: 'd', text: isolatePureContentText(stringMatchD) }
+        ];
+    }
+
+    // ── MAIN RUNTIME COMPILATION EXECUTION KERNEL ──────────────────────────────
+    async function executeCompilationPipeline() {
+        const runtimeTriggerBtn = document.getElementById('compileBtn');
+        runtimeTriggerBtn.disabled = true;
+
+        document.getElementById('downloadBtn').style.display = 'none';
+        document.getElementById('outputStreamView').value = "";
+        masterFormattedOutputBlob = "";
+
+        try {
+            syncProgressState(15, "Decoding Test Booklet multi-column spatial coordinates matrix...");
+            const fullyExtractedTestPagesList = await extractOrderedTextStreamFromBinary(testRawBufferArray, true, 'Question PDF');
+            
+            syncProgressState(40, "Compiling core text elements into problem objects maps...");
+            const finalQuestionsDatabaseMap = parseTestBookletStructure(fullyExtractedTestPagesList);
+            const totalQuestionsCount = Object.keys(finalQuestionsDatabaseMap).length;
+            
+            pushLog(`Question map generation executed successfully. Isolated ${totalQuestionsCount} complete blocks.`, totalQuestionsCount > 0 ? 'ok' : 'err');
+            if (totalQuestionsCount === 0) {
+                throw new Error("Zero valid questions units isolated inside spatial boundary maps. Confirm document integrity parameters.");
+            }
+
+            syncProgressState(60, "Decoding Explanations Booklet layout frames data...");
+            const fullyExtractedSolPagesList = await extractOrderedTextStreamFromBinary(solRawBufferArray, false, 'Solutions PDF');
+
+            syncProgressState(85, "Cross-referencing index matrices keys lookup configurations...");
+            const { answersMatrix, explanationsMap } = parseSolutionsExplanationsBooklet(fullyExtractedSolPagesList);
+
+            syncProgressState(95, "Executing absolute zero-gap string serialization rules packaging...");
+            const sortedDatabaseIntegerKeys = Object.keys(finalQuestionsDatabaseMap).map(Number).sort((x, y) => x - y);
+            const masterStringStreamCollector = [];
+
+            for (const itemKey of sortedDatabaseIntegerKeys) {
+                const activeQuestionNodeModel = finalQuestionsDatabaseMap[itemKey];
+                const matchingKeyLetterFlag = answersMatrix[itemKey];
+                const cleanExplanationTextProse = explanationsMap[itemKey] || 'Detailed structural breakdown summary explanation missing from data mapping sheets arrays.';
+
+                // Build absolute continuous text stream eliminating any blank lines or carriage breaks within question bounds
+                const smartJoinedCoreLinesList = compileSmartJoinedQuestionCoreLines(activeQuestionNodeModel.bodyLines);
+                
+                // 1) Question Stem text
+                masterStringStreamCollector.push(`Q${itemKey}. ${smartJoinedCoreLinesList[0] || ''}`);
+                
+                // 2) Numbered Statements & 3) Introductory Query instruction rows appended sequentially
+                for (let pivotIdx = 1; pivotIdx < smartJoinedCoreLinesList.length; pivotIdx++) {
+                    masterStringStreamCollector.push(smartJoinedCoreLinesList[pivotIdx]);
+                }
+
+                // 4) Place mandatory 😂 emoji directly below last statement row with absolute zero-gap density
+                masterStringStreamCollector.push('😂');
+
+                // 5) List the 4 unpacked vertical choices options text directly below the emoji
+                const unpackedVerticalChoicesMatrix = unpackAndStripHorizontalOptionsBlock(activeQuestionNodeModel.options);
+                for (const choiceItem of unpackedVerticalChoicesMatrix) {
+                    const appendCheckmarkValue = (matchingKeyLetterFlag && choiceItem.letter === matchingKeyLetterFlag) ? ' ✅' : '';
+                    masterStringStreamCollector.push(choiceItem.text + appendCheckmarkValue);
+                }
+
+                // 6) Append clean single-paragraph explanation row block 
+                masterStringStreamCollector.push(`Ex: ${cleanExplanationTextProse.trim()}`);
+                
+                // 7) Exactly ONE trailing empty carriage spacing row inserted exclusively following conclusion of Ex block
+                masterStringStreamCollector.push('');
+            }
+
+            masterFormattedOutputBlob = masterStringStreamCollector.join('\n');
+            
+            // Render text slice preview in display view frame cleanly
+            document.getElementById('outputStreamView').value = masterFormattedOutputBlob.substring(0, 6000) + (masterFormattedOutputBlob.length > 6000 ? "\n\n... [Continuous text output stream truncated for preview frame rendering stability — full dataset ready for local download]" : "");
+            document.getElementById('counterDisplayLbl').innerText = `Questions Parsed: ${totalQuestionsCount} / 100`;
+
+            syncProgressState(100, "Compilation thread finished successfully!");
+            pushLog("Pipeline loop executed successfully. Zero-gap formatting rules strictly enforced across compiled text blocks stream.", "ok");
+            document.getElementById('downloadBtn').style.display = 'inline-flex';
+            document.getElementById('downloadBtn').disabled = false;
+
+        } catch (pipelineCrashException) {
+            console.error(pipelineCrashException);
+            pushLog(`CRITICAL DESCRIPTOR PIPELINE EXCEPTION: ${pipelineCrashException.message || pipelineCrashException}`, 'err');
+            syncProgressState(0, "Execution failed due to logical errors.");
+        }
+        runtimeTriggerBtn.disabled = !(testRawBufferArray && solRawBufferArray);
+    }
+
+    function triggerTextArchiveDownload() {
+        if (!masterFormattedOutputBlob) return;
+        const dataBlobInstance = new Blob([masterFormattedOutputBlob], { type: 'text/plain;charset=utf-8;' });
+        const temporaryAnchorElement = document.createElement("a");
+        temporaryAnchorElement.href = URL.createObjectURL(dataBlobInstance);
+        temporaryAnchorElement.download = `${inputFileNameTest}_COMPILED_PERFECT.txt`;
+        document.body.appendChild(temporaryAnchorElement);
+        temporaryAnchorElement.click();
+        document.body.removeChild(temporaryAnchorElement);
+        pushLog("Clean text archive packaged and transferred successfully to systemic storage downpour pipes.");
+    }
 </script>
+
 </body>
 </html>
